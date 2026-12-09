@@ -1,14 +1,17 @@
 # Getting started
 
 `sheet-view` is a headless bottom-sheet / modal built on the native `<dialog>`
-element and CSS scroll-snap. The core is framework-agnostic; a thin React adapter
-ships at `sheet-view/react`.
+element and CSS scroll-snap. The core is framework-agnostic; thin React and Preact
+adapters ship at `sheet-view/react` and `sheet-view/preact`.
 
 ## Install
 
 ```sh
 npm i sheet-view
 ```
+
+React and Preact (11 or later) are optional peer dependencies — only the adapter that
+imports one needs it.
 
 ## No bundler (plain HTML, CDN)
 
@@ -36,9 +39,13 @@ Swap the URL for `./node_modules/sheet-view/dist/sheet-view.min.js` to serve you
 own copy, and pin a version (`sheet-view@<version>`) for anything real.
 `dist/sheet-view.js` is the same build unminified.
 
-The standalone carries the core alone. `sheet-view/react` imports bare `react`,
-`react-dom` and `react/jsx-runtime`, which over a CDN needs an
-[import map](https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Elements/script/type/importmap).
+The standalone carries the core alone. The adapters import their framework by bare
+name, which over a CDN needs an
+[import map](https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Elements/script/type/importmap):
+`sheet-view/react` imports `react`, `react-dom` and `react/jsx-runtime`;
+`sheet-view/preact` only `preact` and `preact/hooks`. Load an adapter from its own
+file, `dist/react.js` or `dist/preact.js`, in place of the standalone, not next to it
+— each re-exports `sheetCore` and `createSheetCore`.
 
 ::: warning Load it one way only
 The locks nest across copies by design, but two copies still mean two
@@ -70,7 +77,8 @@ import 'sheet-view/theme.css' // OPTIONAL — the default skin (colours, radius,
 `sheet-view` exports the **engine**: `createSheetCore()` for your own instance, plus a
 shared `sheetCore` singleton. `sheet-view/react` wraps that engine in a **facade** that
 widens slots to `ReactNode` — `sheets` is ready to use over the shared core, and
-`createSheets(core?)` builds your own.
+`createSheets(core?)` builds your own. `sheet-view/preact` exports the same facade,
+host and hooks under the same names, with slots widened to `ComponentChildren`.
 
 | Import | From | What it is |
 | --- | --- | --- |
@@ -128,6 +136,16 @@ export function App() {
 All six slots — `headerSlot`, `icon`, `closeIcon`, `content`, `footer`, `overlaySlot` —
 widen to `ReactNode`. Everything else (`title`, `size`, `closeLabel`, …) is the same as
 the vanilla core.
+
+## Preact
+
+```tsx
+import {SheetHost, sheets} from 'sheet-view/preact'
+```
+
+The snippet above works unchanged with this import: the same facade, host and hooks,
+name for name, with slots widened to `ComponentChildren`. The few real differences are
+under [API → Preact adapter](./api#preact-adapter).
 
 ## Isolated instances
 

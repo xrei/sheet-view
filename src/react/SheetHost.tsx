@@ -2,16 +2,16 @@ import {useMemo, useSyncExternalStore} from 'react'
 import type {ErrorInfo, ReactNode} from 'react'
 import {createPortal} from 'react-dom'
 
+import {slotContext} from '../core/facade'
 import type {SheetEntrySnapshot} from '../core/types'
 import {SheetLayoutContext} from './SheetLayoutContext'
 import type {SheetLayoutValue} from './SheetLayoutContext'
 import {SlotBoundary} from './SlotBoundary'
-import {RENDER_KEYS, sheets as defaultSheets} from './sheets'
+import {sheets as defaultSheets} from './sheets'
 import type {
   ReactSlot,
   SheetPublicHandle,
   SheetReactContext,
-  SheetReactProps,
   SheetRenderFns,
   Sheets,
 } from './sheets'
@@ -85,21 +85,8 @@ function SheetPortals({
   onSlotError,
 }: SheetPortalsProps): ReactNode {
   const {slots, handle, layers, card, scroll, phase, isClosing} = entry
-  // The ctx `update` must be the facade's, not the core handle's: a ReactNode
-  // routed through the core resolves to nothing and replaceChildren()s the slot
-  // empty, wiping the portal DOM React renders into. The fallback strips the
-  // slot keys for the same reason.
   const ctx = useMemo<SheetReactContext>(
-    () => ({
-      close: handle.close,
-      update:
-        publicHandle?.update ??
-        ((next: Partial<SheetReactProps>): void => {
-          const display = {...next}
-          for (const k of RENDER_KEYS) delete display[k]
-          handle.update(display as Parameters<typeof handle.update>[0])
-        }),
-    }),
+    () => slotContext(handle, publicHandle),
     [handle, publicHandle],
   )
   const layout = useMemo<SheetLayoutValue>(

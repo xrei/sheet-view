@@ -86,7 +86,7 @@ The two layers are where app-authored popovers go — see
 
 Creates a framework-agnostic core. Returns `{open, closeAll, subscribe, getSnapshot}`.
 `sheet-view` also exports `sheetCore` — a shared singleton core, for an app that only
-needs one stack. The React `sheets` facade is bound to it.
+needs one stack. The React and Preact `sheets` facades are bound to it.
 
 | Option         | Type      | Default   | Notes                                                             |
 | -------------- | --------- | --------- | ----------------------------------------------------------------- |
@@ -239,6 +239,34 @@ Full contract, positioning rules and pitfalls: **[Popovers](./popovers)**.
   close button too, and its label, its `aria-disabled` behaviour and its 44×44 hit
   target all become yours to rebuild.
 
+## Preact adapter
+
+`sheet-view/preact` mirrors the React adapter: the same exports under the same names,
+the same props, the same behaviour. Everything in the React section above applies;
+import from `sheet-view/preact` instead.
+
+```ts
+import {SheetHost, SheetPortal, sheets, createSheets} from 'sheet-view/preact'
+```
+
+### Differences from the React adapter
+
+- **Preact 11 or later, and never `preact/compat`.** Importing compat installs global
+  `options` hooks that change how the whole app renders (`onChange` becomes
+  `onInput`, among others), so the adapter uses only `preact` and `preact/hooks`.
+  `dist/preact.js` imports exactly those two, which is all an import map needs.
+- **Slots are `ComponentChildren`.** `SheetPreactProps`, `SheetPreactContext` and
+  `PreactSlot` = `ComponentChildren | ((ctx) => ComponentChildren)` stand in for
+  `SheetReactProps`, `SheetReactContext` and `ReactSlot`.
+- **No `'use client'`.** Preact has no server components.
+- **`autofocus` in slot content.** React focuses an `autoFocus` element itself;
+  Preact only sets the attribute, and slot content mounts after `showModal()` has
+  already placed focus. So on a sheet's first render the host focuses the first
+  `[autofocus]` element in the card, as the dialog would have — unless focus has
+  moved on since. This is what makes `focusOnOpen` with an `autofocus` field work.
+  A field that mounts later is not focused, as anywhere in Preact: focus it from a ref.
+- **`onSlotError(error, info, slot)`** receives Preact's `ErrorInfo`.
+
 ## Testing
 
 ```ts
@@ -356,7 +384,8 @@ stays frozen for the rest of the file.
   - Nodes your page renders are left alone: only a node with inline `!important`
     styles and no framework bookkeeping on it qualifies. A hand-built popover of exactly
     that shape, shown on `<body>` over a sheet, would be moved too — and put back when
-    the sheet closes.
+    the sheet closes. Preact marks only nodes with an event handler or a callback ref,
+    so a Preact-rendered one of that shape counts as hand-built: use `<SheetPortal>`.
   - Once moved, the dropdown is part of the sheet, so Tab from the last field can reach
     it.
 

@@ -69,11 +69,13 @@ function isSheetRoot(node: Node | null): node is HTMLDialogElement {
 /**
  * Injected, not page-owned. Each clause is a way page UI fails it:
  * - `manual`, the only state verified to survive the move;
- * - no own properties. A renderer keeps its bookkeeping on the nodes it
- *   creates and unmounts through the parent it remembers, and that
- *   removeChild throws once the node has moved. Content scripts run in an
- *   isolated world, so nothing an extension attaches is visible here. Names,
- *   not Reflect.ownKeys: jsdom keeps its impl under an own symbol;
+ * - no own properties. A renderer that keeps bookkeeping on its nodes
+ *   unmounts through the parent it remembers, and that removeChild throws
+ *   once the node has moved. A renderer that marks only nodes with listeners
+ *   or callback refs leaves the rest to the other two clauses. Content
+ *   scripts run in an isolated world, so nothing an extension attaches is
+ *   visible here. Names, not Reflect.ownKeys: jsdom keeps its impl under an
+ *   own symbol;
  * - inline `!important`, the armour injected UI wears against page CSS and
  *   page code almost never writes.
  */

@@ -1,6 +1,6 @@
 import {useContext, useSyncExternalStore} from 'react'
 
-import {devWarn} from '../core/dev'
+import {portalFallback, topmostLayer} from '../core/facade'
 import type {SheetLayerName} from '../core/types'
 import {SheetLayoutContext} from './SheetLayoutContext'
 import {sheets as defaultSheets} from './sheets'
@@ -42,23 +42,10 @@ export function useSheetPortalTarget(
   // useSyncExternalStore re-renders only when the snapshot changes (Object.is).
   const topmostTarget = useSyncExternalStore(
     subscribe,
-    () => {
-      const entries = getSnapshot()
-      const topmost = entries[entries.length - 1]
-      return topmost ? topmost.layers[layer] : null
-    },
+    () => topmostLayer(getSnapshot(), layer),
     serverTarget,
   )
 
   if (layout) return layout.layers[layer]
-  if (topmostTarget) return topmostTarget
-
-  if (layer === 'anchored') {
-    // A viewport overlay legitimately outlives every sheet; an anchored panel
-    // with nothing to anchor to is almost always a bug.
-    devWarn(
-      'useSheetPortalTarget({layer: "anchored"}) fell back to document.body, no sheet is open. Anchored panels belong to a sheet; did you mean layer: "viewport"?',
-    )
-  }
-  return (globalThis as {document?: Document}).document?.body as HTMLElement
+  return topmostTarget ?? portalFallback(layer)
 }

@@ -1,7 +1,9 @@
 import type {ReactNode} from 'react'
 
+import {createFacade} from '../core/facade'
+import type {SheetDisplayProps} from '../core/facade'
 import {createSheetCore, sheetCore} from '../core/sheetCore'
-import type {SheetCore, SheetHandle, SheetOpenProps} from '../core/types'
+import type {SheetCore} from '../core/types'
 
 /**
  * The `{close, update}` ctx handed to React slot factories. `update` is the
@@ -15,13 +17,8 @@ export interface SheetReactContext {
 /** A React slot: a node, or a factory receiving the sheet's `{close, update}` ctx. */
 export type ReactSlot = ReactNode | ((ctx: SheetReactContext) => ReactNode)
 
-type DisplayProps = Omit<
-  SheetOpenProps,
-  'headerSlot' | 'icon' | 'closeIcon' | 'content' | 'footer' | 'overlaySlot'
->
-
 /** Props accepted by `sheets.open(...)`. Slots widen to `ReactNode`. */
-export interface SheetReactProps extends DisplayProps {
+export interface SheetReactProps extends SheetDisplayProps {
   headerSlot?: ReactSlot
   icon?: ReactSlot
   closeIcon?: ReactSlot
@@ -68,151 +65,8 @@ export interface Sheets {
   __resetForTests: () => void
 }
 
-/** @internal The prop keys that hold React slots (stripped before the core). */
-export const RENDER_KEYS = [
-  'headerSlot',
-  'icon',
-  'closeIcon',
-  'content',
-  'footer',
-  'overlaySlot',
-] as const
-type RenderKey = (typeof RENDER_KEYS)[number]
-
-function pickRenderFns(props: Partial<SheetReactProps>): SheetRenderFns {
-  const out: SheetRenderFns = {}
-  for (const k of RENDER_KEYS) {
-    const value = (props as Record<RenderKey, ReactSlot | undefined>)[k]
-    if (k in props && value !== undefined) out[k] = value
-  }
-  return out
-}
-
-const SKIP_KEYS = new Set<string>(RENDER_KEYS)
-
-function toDisplayProps(
-  props: Partial<SheetReactProps>,
-  includeTitle: boolean,
-  fallbackTitle?: string,
-): SheetOpenProps {
-  const display: Record<string, unknown> = {}
-  for (const [k, v] of Object.entries(props)) {
-    if (SKIP_KEYS.has(k)) continue
-    if (v === undefined) continue
-    display[k] = v
-  }
-  if (!includeTitle) {
-    // Erase, don't delete: the core merges props on update(), so a deleted key
-    // leaves an earlier title in place and rebuilds the default header under the
-    // React-owned one.
-    display['title'] = undefined
-    // The core can't fall back to `title` once it's erased, so carry the name
-    // across rather than leave the dialog unnamed.
-    if (display['ariaLabel'] === undefined && fallbackTitle) {
-      display['ariaLabel'] = fallbackTitle
-    }
-  }
-  return display as SheetOpenProps
-}
-
 export function createSheets(core: SheetCore = createSheetCore()): Sheets {
-  const renderMap = new Map<number, SheetRenderFns>()
-  const publicHandleById = new Map<number, SheetPublicHandle>()
-  // Last `title` seen per sheet: an update() patch that only sets `headerSlot`
-  // carries no title, and the dialog still needs a name.
-  const titleById = new Map<number, string>()
-
-  function updateHandle(
-    id: number,
-    coreHandle: SheetHandle,
-    next: Partial<SheetReactProps>,
-  ): void {
-    const renderFns = pickRenderFns(next)
-    if (Object.keys(renderFns).length) {
-      renderMap.set(id, {...(renderMap.get(id) ?? {}), ...renderFns})
-    }
-    if (next.title != null) titleById.set(id, next.title)
-    const hasCustomHeader = renderMap.get(id)?.headerSlot != null
-    coreHandle.update(toDisplayProps(next, !hasCustomHeader, titleById.get(id)))
-  }
-
-  function open(props: SheetReactProps = {}): SheetPublicHandle {
-    const strategy = props.strategy ?? 'reuse'
-
-    // A keyed re-open that omits headerSlot but passes a title would rebuild the
-    // default header under the live React-owned one, so this consults the sheet
-    // already on screen, not just this call's props.
-    const live =
-      props.key != null
-        ? core.getSnapshot().find((e) => e.key === props.key && !e.isClosing)
-        : undefined
-    const hasCustomHeader =
-      props.headerSlot != null ||
-      (live != null &&
-        strategy === 'update' &&
-        renderMap.get(live.id)?.headerSlot != null)
-    const fallbackTitle =
-      props.title ?? (live != null ? titleById.get(live.id) : undefined)
-
-    let id = 0
-    const coreOnExited = (): void => {
-      props.onExited?.()
-      renderMap.delete(id)
-      publicHandleById.delete(id)
-      titleById.delete(id)
-    }
-
-    const coreHandle = core.open({
-      ...toDisplayProps(props, !hasCustomHeader, fallbackTitle),
-      onExited: coreOnExited,
-    })
-    id = coreHandle.id
-
-    const existedBefore = publicHandleById.has(id)
-
-    if (existedBefore && strategy === 'reuse') {
-      return publicHandleById.get(id)!
-    }
-    if (props.title != null) titleById.set(id, props.title)
-    if (existedBefore && strategy === 'update') {
-      renderMap.set(id, {
-        ...(renderMap.get(id) ?? {}),
-        ...pickRenderFns(props),
-      })
-      return publicHandleById.get(id)!
-    }
-
-    renderMap.set(id, pickRenderFns(props))
-    const handle: SheetPublicHandle = {
-      id,
-      close: coreHandle.close,
-      update: (next) => updateHandle(id, coreHandle, next),
-    }
-    publicHandleById.set(id, handle)
-    return handle
-  }
-
-  return {
-    open,
-    closeAll(): void {
-      core.closeAll()
-    },
-    hasLocked(): boolean {
-      return core.getSnapshot().some((e) => e.closeDisabled)
-    },
-    __host: {
-      subscribe: core.subscribe,
-      getSnapshot: core.getSnapshot,
-      getRenderFns: (id) => renderMap.get(id),
-      getHandle: (id) => publicHandleById.get(id),
-    },
-    __resetForTests(): void {
-      core.__resetForTests()
-      renderMap.clear()
-      publicHandleById.clear()
-      titleById.clear()
-    },
-  }
+  return createFacade<ReactSlot>(core)
 }
 
 /** The default facade, bound to the shared `sheetCore` singleton. */

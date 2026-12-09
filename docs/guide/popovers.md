@@ -27,6 +27,9 @@ autofill, isn't yours to mount: the library moves it into the topmost sheet itse
 import {SheetPortal} from 'sheet-view/react'
 ```
 
+`sheet-view/preact` exports `SheetPortal`, `useSheetLayout()` and
+`useSheetPortalTarget()` with the same contract; everything on this page applies to both.
+
 **1. Anchored to something inside the sheet** — a select, a combobox, a picker, a
 tooltip on a field. Use the default layer:
 
@@ -83,8 +86,8 @@ existing floating-ui / Popper / Radix / Downshift code works inside a sheet — 
 point. What the library owes you is the mount point, the non-clipping guarantee, and the
 nodes to measure against.
 
-`useSheetLayout()` hands you those, from anywhere inside your slot content (React context
-flows through portals):
+`useSheetLayout()` hands you those, from anywhere inside your slot content (React and
+Preact context both flow through portals):
 
 ```js
 const layout = useSheetLayout()
@@ -164,8 +167,8 @@ Ask `useSheetLayout().isClosing` for the second question, or let `<SheetPortal>`
 
 ::: tip Reparenting is live — content survives sheets coming and going
 `<SheetPortal>` always portals into one stable host node it owns; a target change only
-*moves* the host (state-preserving `moveBefore` where available), so React never
-remounts the subtree — animations, focus and media survive. On close, teardown parks
+*moves* the host (state-preserving `moveBefore` where available), so the subtree never
+remounts — animations, focus and media survive. On close, teardown parks
 occupied layers in a connected receiver before detaching the dialog, so the move home
 never passes through detached DOM.
 :::
@@ -178,7 +181,7 @@ disables drag-to-close. `layers.viewport` exists to spare you exactly that.
 
 ## Vanilla
 
-Everything above is core, not React. `open()`'s handle carries the same nodes:
+Everything above is core, not React or Preact. `open()`'s handle carries the same nodes:
 
 ```js
 const sheet = sheets.open({title: 'Sort'})

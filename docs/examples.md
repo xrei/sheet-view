@@ -101,6 +101,61 @@ Chrome) — see [Notes & limitations](/guide/api#notes-limitations).
 
 </DemoPanel>
 
+## Preact
+
+The `sheet-view/preact` adapter — the same `createSheets()` and `<SheetHost/>`, slots
+widened to `ComponentChildren`. Three of the React demos, ported.
+
+### Form & native controls
+
+The React form above, on Preact. Preact only sets the `autofocus` attribute, and the
+content renders after `showModal()` has placed focus, so the host focuses the email
+field on the sheet's first render, as the browser would have.
+
+<DemoPanel>
+<template #preview>
+
+<PreactDemo demo="form" />
+
+</template>
+
+<<< ../examples/preact/src/demos/Form.tsx
+
+</DemoPanel>
+
+### Stacked sheets
+
+Each level opens from inside the one below it. Escape closes the top sheet only, and
+focus lands back on the button that opened it.
+
+<DemoPanel>
+<template #preview>
+
+<PreactDemo demo="stacked" />
+
+</template>
+
+<<< ../examples/preact/src/demos/Stacked.tsx
+
+</DemoPanel>
+
+### Anchored dropdown
+
+`<SheetPortal>` mounts the panel inside the card, so it escapes the content clip, rides
+along with a drag and never dismisses the sheet. Preact sets numeric style values
+as-is, so the lengths carry `px`.
+
+<DemoPanel>
+<template #preview>
+
+<PreactDemo demo="anchored" />
+
+</template>
+
+<<< ../examples/preact/src/demos/AnchoredSelect.tsx
+
+</DemoPanel>
+
 Everything past the basics — [Complex examples](./complex): stacked sheets,
 keyed re-opens, in-place rewrites, anchored dropdowns, and a toast above the
 modal.

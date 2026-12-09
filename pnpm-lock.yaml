@@ -38,6 +38,9 @@ importers:
       lightningcss:
         specifier: ^1.33.0
         version: 1.33.0
+      preact:
+        specifier: ^11.3.0
+        version: 11.3.0
       publint:
         specifier: ^0.3.21
         version: 0.3.21
@@ -1832,6 +1835,14 @@ packages:
     resolution: {integrity: sha512-DCHYrK/B10yUD3ZjLfhZ3WIE/9Vf9VFUODcRE2dRomTYDpJk6z6L9wecSfhfE6M9ZTHUdyQkoC46arIDhEV84Q==}
     peerDependencies:
       preact-render-to-string: '>=5'
+    peerDependenciesMeta:
+      preact-render-to-string:
+        optional: true
+
+  preact@11.3.0:
+    resolution: {integrity: sha512-wVrk8JgYg6prRFvdGssPI+ZDFNKc5sAlihtovQ/9ZiLYgqctQMGCzlXuPUeYuAO7WwjTPLhvsrD+xMrHZqdKfg==}
+    peerDependencies:
+      preact-render-to-string: '>=6.7.0'
     peerDependenciesMeta:
       preact-render-to-string:
         optional: true
@@ -3906,6 +3917,8 @@ snapshots:
       source-map-js: 1.2.1
 
   preact@10.29.7: {}
+
+  preact@11.3.0: {}
 
   pretty-format@27.5.1:
     dependencies:

@@ -36,14 +36,15 @@ export default defineConfig([
     entry: {
       index: 'src/index.ts',
       react: 'src/react.ts',
+      preact: 'src/preact.ts',
       testing: 'src/testing.ts',
     },
     dts: true,
     plugins: useClient,
   },
   // Self-contained single file for the no-bundler path: node_modules via a
-  // <script type="module">, or a CDN. Core only: the React entry needs `react`
-  // at runtime, which means an import map either way.
+  // <script type="module">, or a CDN. Core only: an adapter entry needs its
+  // framework at runtime, which means an import map either way.
   {
     ...shared,
     name: 'browser',

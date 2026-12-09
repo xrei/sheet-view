@@ -1,7 +1,7 @@
 {
   "name": "sheet-view",
   "version": "0.8.0",
-  "description": "Headless bottom-sheet / modal built on native <dialog> + CSS scroll-snap. Framework-agnostic core, thin React adapter, optional default theme.",
+  "description": "Headless bottom-sheet / modal built on native <dialog> + CSS scroll-snap. Framework-agnostic core, thin React and Preact adapters, optional default theme.",
   "type": "module",
   "packageManager": "pnpm@10.13.1",
   "sideEffects": [
@@ -23,6 +23,10 @@
     "./react": {
       "types": "./dist/react.d.ts",
       "default": "./dist/react.js"
+    },
+    "./preact": {
+      "types": "./dist/preact.d.ts",
+      "default": "./dist/preact.js"
     },
     "./testing": {
       "types": "./dist/testing.d.ts",
@@ -48,10 +52,14 @@
     "docs:preview": "vitepress preview docs --port 5175"
   },
   "peerDependencies": {
+    "preact": ">=11",
     "react": ">=18",
     "react-dom": ">=18"
   },
   "peerDependenciesMeta": {
+    "preact": {
+      "optional": true
+    },
     "react": {
       "optional": true
     },
@@ -68,6 +76,7 @@
     "headless",
     "unstyled",
     "react",
+    "preact",
     "scroll-snap",
     "showModal"
   ],
@@ -98,6 +107,7 @@
     "@vitejs/plugin-react": "^5.2.0",
     "jsdom": "^29.1.1",
     "lightningcss": "^1.33.0",
+    "preact": "^11.3.0",
     "publint": "^0.3.21",
     "react": "^19.2.7",
     "react-dom": "^19.2.7",

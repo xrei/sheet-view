@@ -7,18 +7,18 @@
 A headless bottom-sheet / modal built out of parts the browser already has.
 Native `<dialog>.showModal()` gives modality, the focus trap, Escape and focus
 restore. CSS `scroll-snap` gives the drag-to-close gesture. `dvh` handles iOS
-keyboard sizing. A framework-agnostic **core** owns the DOM and the lifecycle. A
-thin **React adapter** portals your content into it.
+keyboard sizing. A framework-agnostic **core** owns the DOM and the lifecycle.
+Thin **React and Preact adapters** portal your content into it.
 
 - **Truly headless** — ship the small required structural stylesheet, add the
   optional default theme, or bring your own CSS. Style it with CSS custom
   properties.
-- **Framework-agnostic core** — the vanilla core imports no React at all. The
-  React adapter lives at `sheet-view/react`.
+- **Framework-agnostic core** — the vanilla core imports no framework at all. The
+  adapters live at `sheet-view/react` and `sheet-view/preact`.
 - **Native a11y for free** — `showModal()` gives you the focus trap, the inert
   background, Escape handling and focus restore.
-- **Tiny** — 8.4 kB min+gzip for the core, 10.1 kB with the React adapter, and no
-  runtime dependencies.
+- **Tiny** — 8.4 kB min+gzip for the core, 10.1 kB with the React adapter, 10.2 kB
+  with the Preact adapter, and no runtime dependencies.
 - **TypeScript-first** — types ship in the box. ESM only.
 
 ## Install
@@ -27,7 +27,8 @@ thin **React adapter** portals your content into it.
 npm i sheet-view
 ```
 
-React is an optional peer dependency. Only `sheet-view/react` needs it.
+React and Preact (11 or later) are optional peer dependencies. Only
+`sheet-view/react` needs React, and only `sheet-view/preact` needs Preact.
 
 ## Quick start (React)
 
@@ -55,6 +56,18 @@ function openSettings() {
   })
 }
 ```
+
+## Quick start (Preact)
+
+```tsx
+import {sheets, SheetHost} from 'sheet-view/preact'
+```
+
+The React quick start above works unchanged with this import. The API is the
+React adapter's, name for name, so everything below that says React holds for
+Preact too, with `ComponentChildren` for `ReactNode`. The few differences are
+listed in the
+[API reference](https://xrei.github.io/sheet-view/guide/api#preact-adapter).
 
 ## Quick start (vanilla, no framework)
 
@@ -114,9 +127,12 @@ two copies with two independent sheet stacks.
 
 The standalone carries the core alone: `sheetCore` and `createSheetCore`.
 `dist/index.js` and `dist/testing.js` also load unbundled, in Node, Deno, Bun
-and edge runtimes as well as a browser. `sheet-view/react` is the exception. It
-imports bare `react`, `react-dom` and `react/jsx-runtime`, which over a CDN
-needs an import map:
+and edge runtimes as well as a browser. The adapters are the exception: they
+import their framework by bare name, which over a CDN needs an import map. Load
+an adapter from its own file, `dist/react.js` or `dist/preact.js`, in place of
+the standalone, not next to it: each re-exports `sheetCore` and `createSheetCore`.
+
+`sheet-view/react` imports `react`, `react-dom` and `react/jsx-runtime`:
 
 ```html
 <script type="importmap">
@@ -127,6 +143,22 @@ needs an import map:
       "react/jsx-runtime": "https://esm.sh/react@19/jsx-runtime"
     }
   }
+</script>
+```
+
+`sheet-view/preact` imports only `preact` and `preact/hooks`:
+
+```html
+<script type="importmap">
+  {
+    "imports": {
+      "preact": "https://esm.sh/preact@11",
+      "preact/hooks": "https://esm.sh/preact@11/hooks"
+    }
+  }
+</script>
+<script type="module">
+  import {sheets, SheetHost} from 'https://cdn.jsdelivr.net/npm/sheet-view/dist/preact.js'
 </script>
 ```
 
@@ -264,7 +296,7 @@ The docs have an anatomy demo that colour-codes each of these parts. Run
 | `style`                         | `Record<string, string>`                   | Inline styles and tokens on the root — reaches every part.    |
 | `onClose` / `onCloseAttempt` / `onExited` | `() => void`                     | Lifecycle callbacks.                                         |
 
-In React, `open()` returns `{id, close(), update(nextProps)}`. The core's
+In React and Preact, `open()` returns `{id, close(), update(nextProps)}`. The core's
 `open()` returns those three plus `slots`, `layers`, `phase()` and `onPhase()`,
 which are what an external renderer mounts into.
 
@@ -280,7 +312,7 @@ into the live sheet.
 
 - `sheets.closeAll()` — starts closing every open sheet. On the core too.
 - `sheets.hasLocked()` — `true` while any open sheet has `closeDisabled`. Handy
-  for a `beforeunload` guard. React adapter only.
+  for a `beforeunload` guard. Adapters only.
 
 ### `<SheetHost instance?={sheets} onSlotError?={fn} />`
 
@@ -408,7 +440,9 @@ the topmost one, which is only an approximation — jsdom has no top-layer stack
   - Nodes your page renders are left alone. Only a node with inline `!important`
     styles and no framework bookkeeping on it qualifies. A hand-built popover of
     exactly that shape, shown on `<body>` over a sheet, would be moved too, and
-    put back when the sheet closes.
+    put back when the sheet closes. Preact marks only nodes with an event handler
+    or a callback ref, so a Preact-rendered one of that shape counts as
+    hand-built: use `<SheetPortal>`.
   - Once moved, the dropdown is part of the sheet, so Tab from the last field can
     reach it.
 

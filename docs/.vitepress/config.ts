@@ -15,6 +15,7 @@ export default defineConfig({
     resolve: {
       alias: [
         {find: 'sheet-view/react', replacement: dist('react.js')},
+        {find: 'sheet-view/preact', replacement: dist('preact.js')},
         {find: 'sheet-view/base.css', replacement: dist('base.css')},
         {find: 'sheet-view/theme.css', replacement: dist('theme.css')},
         {find: 'sheet-view/styles.css', replacement: dist('styles.css')},
@@ -22,11 +23,20 @@ export default defineConfig({
       ],
     },
     server: {fs: {allow: ['..']}},
-    plugins: [react({include: /\.(jsx|tsx)$/})],
+    // Prebundled together, or a late discovery of preact/hooks loads a second preact.
+    optimizeDeps: {include: ['preact', 'preact/hooks']},
+    // The Preact demos take their JSX runtime from examples/preact/tsconfig.json
+    // and stay out of React Refresh.
+    plugins: [
+      react({
+        include: /\.(jsx|tsx)$/,
+        exclude: [/node_modules/, /\/examples\/preact\//],
+      }),
+    ],
   },
   title: 'sheet-view',
   description:
-    'A headless, native-dialog bottom sheet for the web — vanilla core + React adapter.',
+    'A headless, native-dialog bottom sheet for the web — vanilla core + React and Preact adapters.',
   base: '/sheet-view/',
   cleanUrls: true,
   lastUpdated: true,
@@ -64,7 +74,7 @@ export default defineConfig({
       {
         text: 'Live demos',
         items: [
-          {text: 'Vanilla & React', link: '/examples'},
+          {text: 'Vanilla, React & Preact', link: '/examples'},
           {text: 'Complex', link: '/complex'},
         ],
       },
